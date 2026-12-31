@@ -21,8 +21,12 @@ async function probeSignaling(signal: AbortSignal): Promise<boolean> {
     if (!response.ok) {
       return false;
     }
-    const payload = (await response.json()) as HealthPayload;
-    return payload.status === 'ok' && payload.service === 'peerdrop-signaling';
+    const payload: unknown = await response.json();
+    if (typeof payload !== 'object' || payload === null) {
+      return false;
+    }
+    const candidate = payload as HealthPayload;
+    return candidate.status === 'ok' && candidate.service === 'peerdrop-signaling';
   } catch {
     return false;
   }

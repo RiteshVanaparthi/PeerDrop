@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "cipherSuite": "P256-HKDF-SHA256-AES256GCM",
+  "dataChannelLabel": "peerdrop-transfer-v1",
+  "labels": {
+    "transcript": "peerdrop/v1/transcript",
+    "pairingSalt": "peerdrop/v1/pairing-salt",
+    "keySenderToReceiver": "peerdrop/v1/key/sender-to-receiver",
+    "keyReceiverToSender": "peerdrop/v1/key/receiver-to-sender",
+    "nonceSenderToReceiver": "peerdrop/v1/nonce/sender-to-receiver",
+    "nonceReceiverToSender": "peerdrop/v1/nonce/receiver-to-sender",
+    "confirmSender": "peerdrop/v1/confirm/sender",
+    "confirmReceiver": "peerdrop/v1/confirm/receiver",
+    "safetyCode": "peerdrop/v1/safety-code",
+    "safetyCodeBlock": "peerdrop/v1/safety-code/block"
+  },
+  "limits": {
+    "handshakeHelloMaxBytes": 1024,
+    "handshakeConfirmMaxBytes": 512,
+    "handshakeTimeoutSeconds": 15,
+    "frameHeaderBytes": 52,
+    "frameMinBytes": 69,
+    "controlPlaintextMinBytes": 1,
+    "controlPlaintextMaxBytes": 16384,
+    "controlFrameMaxBytes": 16452,
+    "chunkPlaintextMinBytes": 1,
+    "chunkPlaintextMaxBytes": 65536,
+    "chunkFrameMaxBytes": 65604,
+    "maxFiles": 64,
+    "maxFileBytes": 10737418240,
+    "maxTotalBytes": 10737418240,
+    "wholeFileDigestThresholdBytes": 67108864,
+    "maxSeqExclusive": 4294967295
+  },
+  "vectors": {
+    "sha256EmptyBase64Url": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+    "safetyCodeZeroKey": {
+      "keyHex": "0000000000000000000000000000000000000000000000000000000000000000",
+      "rejectionThreshold": 4294960000,
+      "expected": "4347 0540 8899 7530"
+    },
+    "safetyCodeRejectionSampling": {
+      "rejectedUint32Be": 4294960000,
+      "acceptedUint32Be": 4294959999,
+      "expectedGroup": "9999"
+    }
+  }
+}

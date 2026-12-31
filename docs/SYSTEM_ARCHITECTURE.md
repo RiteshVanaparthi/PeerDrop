@@ -75,7 +75,7 @@ and in the in-app security dialog.
 Browser ──GET /──────────────▶ Caddy ──▶ static /srv (index.html, hashed assets)
 Browser ──GET /healthz───────▶ Caddy ──▶ signaling ──▶ 200 {"status":"ok","service":"peerdrop-signaling"}
 Browser ──GET /readyz────────▶ Caddy ──▶ signaling ──▶ 200 ready | 503 not_ready (draining)
-Browser ──GET /ws────────────▶ Caddy ──▶ signaling ──▶ origin check ──▶ 403 ORIGIN_NOT_ALLOWED | 501 NOT_IMPLEMENTED
+Browser ──GET /ws────────────▶ Caddy ──▶ signaling ──▶ origin check ──▶ 403 ORIGIN_NOT_ALLOWED | 400 INVALID_REQUEST (query string) | 501 NOT_IMPLEMENTED
 Browser (app fetch) ──GET /healthz──▶ same-origin Caddy/signaling ──▶ drives the "Signaling online" badge
 GET /assets/<missing>────────▶ Caddy ──▶ 404 (never SPA fallback)
 GET /join/<route>────────────▶ Caddy ──▶ index.html (SPA fallback; fragment never reaches the server)

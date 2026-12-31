@@ -56,6 +56,19 @@ function hasWebRTCDataChannel(environment: CapabilityEnvironment): boolean {
   return isRecord(prototype) && typeof prototype.createDataChannel === 'function';
 }
 
+const REQUIRED_SUBTLE_METHODS = [
+  'generateKey',
+  'importKey',
+  'exportKey',
+  'deriveBits',
+  'deriveKey',
+  'digest',
+  'sign',
+  'verify',
+  'encrypt',
+  'decrypt',
+] as const;
+
 function hasWebCrypto(environment: CapabilityEnvironment): boolean {
   const crypto = environment.crypto;
   if (!isRecord(crypto)) {
@@ -64,9 +77,7 @@ function hasWebCrypto(environment: CapabilityEnvironment): boolean {
   const subtle = crypto.subtle;
   return (
     isRecord(subtle) &&
-    typeof subtle.encrypt === 'function' &&
-    typeof subtle.decrypt === 'function' &&
-    typeof subtle.deriveBits === 'function' &&
+    REQUIRED_SUBTLE_METHODS.every((method) => typeof subtle[method] === 'function') &&
     typeof crypto.getRandomValues === 'function'
   );
 }

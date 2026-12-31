@@ -44,9 +44,10 @@ Every change that touches the protocol must, in the same pull request:
 5. Update [PROJECT_STATE.md](../../PROJECT_STATE.md) verification evidence and release notes when a release process
    exists.
 
-Fixtures will live alongside the future protocol package (`packages/protocol/fixtures/` is the planned location; it does
-not exist in Day 1). Both the TypeScript and Go test suites must consume the same fixture files once signaling is
-implemented; the frontend must never import Go code or vice versa.
+Shared golden fixtures live under [`packages/protocol/fixtures/`](../../packages/protocol/fixtures/) (seed vectors for
+signaling v1 and crypto v1 verified by `services/signaling/internal/protocolfixtures/fixtures_test.go`). Both the
+TypeScript and Go test suites must consume these fixture files as runtime parsers are implemented; the frontend must
+never import Go code or vice versa.
 
 ## 4. Limits and their versioning
 

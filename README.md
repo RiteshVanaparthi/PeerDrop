@@ -35,8 +35,9 @@ No public deployment exists. Instructions for deploying on a single free-tier Li
 - **Go 1.27.5 signaling foundation** (`services/signaling`, standard library only):
   - Fail-closed environment configuration (`development` / `production`), strict duration/integer bounds, explicit
     origin allowlist, origin canonicalization, HTTPS-only production origins, no `debug` logging in production.
-  - `GET`/`HEAD` `/healthz` (liveness), `/readyz` (readiness, `503` while draining), `/ws` (origin allowlist gate
-    then `501 NOT_IMPLEMENTED`), JSON `404`/`405`, security headers, `Cache-Control: no-store`.
+  - `GET`/`HEAD` `/healthz` (liveness), `/readyz` (readiness, `503` while draining), `/ws` (origin allowlist gate →
+    `403`, query-string gate → `400 INVALID_REQUEST`, clean allowlisted origin → `501 NOT_IMPLEMENTED`), JSON `404`/`405`,
+    security headers, `Cache-Control: no-store`.
   - Graceful SIGINT/SIGTERM shutdown bounded by `SHUTDOWN_TIMEOUT`; `-healthcheck=URL` probe mode for distroless
     containers; exit codes `0` OK, `1` runtime, `2` configuration.
   - Structured `log/slog` logs (JSON in production) with an allowlist of fields; no headers, query strings, raw
@@ -242,6 +243,7 @@ Operations, logging, abuse response, backups and recovery are covered in [OPERAT
 ```
 apps/web/                 React + TypeScript + Vite frontend and Playwright E2E
 services/signaling/       Go signaling service (HTTP/config/logging foundation)
+packages/protocol/        Shared Protocol v1 golden fixtures (signaling + crypto vectors)
 deploy/                   Compose models, Caddy, coturn, environment template
 scripts/                  POSIX validation, license, dependency and E2E scripts
 docs/                     Architecture, protocol, security, operations, ADRs

@@ -247,11 +247,38 @@ func validateListenAddr(raw string) error {
 	if err := validateListenHost(host); err != nil {
 		return err
 	}
-	portNumber, err := strconv.Atoi(port)
-	if err != nil || portNumber < 1 || portNumber > 65535 {
+	if _, ok := parsePort(port); !ok {
 		return errors.New("port must be an integer between 1 and 65535")
 	}
 	return nil
+}
+
+func parsePort(raw string) (int, bool) {
+	if len(raw) == 0 || len(raw) > 5 || raw[0] == '0' {
+		return 0, false
+	}
+	value := 0
+	for i := 0; i < len(raw); i++ {
+		ch := raw[i]
+		if ch < '0' || ch > '9' {
+			return 0, false
+		}
+		value = value*10 + int(ch-'0')
+	}
+	if value < 1 || value > 65535 {
+		return 0, false
+	}
+	return value, true
+}
+
+func containsControlOrBackslash(raw string) bool {
+	for i := 0; i < len(raw); i++ {
+		b := raw[i]
+		if b < 0x20 || b == 0x7f || b == '\\' {
+			return true
+		}
+	}
+	return false
 }
 
 func validateListenHost(host string) error {
@@ -286,7 +313,7 @@ func validateListenHost(host string) error {
 // scheme. It returns the normalized serialization used for exact allowlist
 // comparison.
 func canonicalizeOrigin(raw string) (canonical string, scheme string, ok bool) {
-	if raw == "" || strings.ContainsAny(raw, "* \t\r\n?#") {
+	if raw == "" || strings.ContainsAny(raw, "* ?#") || containsControlOrBackslash(raw) {
 		return "", "", false
 	}
 	parsed, err := url.Parse(raw)
@@ -312,8 +339,8 @@ func canonicalizeOrigin(raw string) (canonical string, scheme string, ok bool) {
 	}
 	port := parsed.Port()
 	if port != "" {
-		portNumber, err := strconv.Atoi(port)
-		if err != nil || portNumber < 1 || portNumber > 65535 {
+		portNumber, validPort := parsePort(port)
+		if !validPort {
 			return "", "", false
 		}
 		if (scheme == "https" && portNumber == 443) || (scheme == "http" && portNumber == 80) {

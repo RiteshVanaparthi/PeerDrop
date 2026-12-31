@@ -84,7 +84,7 @@ export function generatePairingSecret(
 }
 
 export function buildInvitationFragment(transferId: string, pairingSecret: string): string {
-  if (!TOKEN_PATTERN.test(transferId) || !TOKEN_PATTERN.test(pairingSecret)) {
+  if (decodeBase64Url(transferId) === null || decodeBase64Url(pairingSecret) === null) {
     throw new Error('Invitation tokens must be canonical 256-bit base64url values.');
   }
   return `#/join/${transferId}.${pairingSecret}`;

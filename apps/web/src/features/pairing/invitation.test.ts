@@ -47,9 +47,12 @@ describe('invitation fragments', () => {
     expect(parseInvitationFragment(`#/join/${TRANSFER_ID}.short`)).toBeNull();
   });
 
-  it('refuses to build invitations with non-256-bit tokens', () => {
+  it('refuses to build invitations with non-256-bit or non-canonical tokens', () => {
+    const nonCanonical = `${'A'.repeat(42)}B`;
     expect(() => buildInvitationFragment('short', PAIRING_SECRET)).toThrow(/256-bit/);
     expect(() => buildInvitationFragment(TRANSFER_ID, 'short')).toThrow(/256-bit/);
+    expect(() => buildInvitationFragment(nonCanonical, PAIRING_SECRET)).toThrow(/canonical/);
+    expect(() => buildInvitationFragment(TRANSFER_ID, nonCanonical)).toThrow(/canonical/);
   });
 
   it('strips the fragment with replaceState while preserving path and query', () => {

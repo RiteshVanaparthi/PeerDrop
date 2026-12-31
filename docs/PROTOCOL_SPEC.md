@@ -93,7 +93,7 @@ Client → server:
 | --- | --- | --- | --- |
 | `session.create` | omitted | `{}` | Connection owns no room/room slot. Server creates room; caller becomes `sender`; state `WAITING_FOR_PEER`. |
 | `session.join` | required | `{}` | Room is `WAITING_FOR_PEER` with no receiver slot bound. Occupied, negotiating, completed, closed, or expired rooms return `ROOM_FULL`, `ROOM_CLOSED`, or `ROOM_EXPIRED` without mutating room state. Caller becomes `receiver`; state `PAIRED`. Reconnecting to an existing slot uses `session.resume`, never `session.join`. |
-| `session.resume` | required | `{ "resumeToken": "<43>" }` | Caller's slot is disconnected or replacing its previous live connection; token hash must match a participant slot. Rebinds the slot; state unchanged. |
+| `session.resume` | required | `{ "resumeToken": "<43>" }` | Caller's slot is disconnected within its 30 s reconnect grace; token hash must match a participant slot. Live slots are never replaced (`ALREADY_IN_ROOM`). Rebinds the slot; state unchanged. |
 | `signal.offer` | required | `{ "description": { "type": "offer", "sdp": "<≤ 16384 bytes>" } }` | Caller is the `sender` member; room is `PAIRED`; no offer currently pending. Moves room to `NEGOTIATING`. |
 | `signal.answer` | required | `{ "description": { "type": "answer", "sdp": "<≤ 16384 bytes>" } }` | Caller is the `receiver` member; room is `NEGOTIATING` with a pending offer. Moves room to `SIGNALING_COMPLETE`. |
 | `signal.ice` | required | `{ "candidate": { "candidate": "<0..1024 bytes>", "sdpMid": "<≤ 64 or null>", "sdpMLineIndex": <0..255 or null>, "usernameFragment": "<≤ 256 or null>" } }` | Caller is a member; room is `NEGOTIATING` or `SIGNALING_COMPLETE`; at most 64 candidate messages per direction. |
@@ -113,13 +113,13 @@ Server → client:
 | `signal.offer` / `signal.answer` | Relayed `payload` unchanged; sender authority is the connection's room role, not the payload. |
 | `signal.ice` | Relayed `payload` unchanged. |
 | `turn.credentials` | `{ ttlSeconds, iceServers: [ { urls: ["stun:..."] }, { urls: ["turn:...:3478?transport=udp"], username, credential } ] }` |
-| `session.closed` | `{ reason: "peer_left" \| "peer_timeout" \| "expired" \| "replaced" \| "server_shutdown" \| "protocol_error", message }` |
+| `session.closed` | `{ reason: "peer_left" \| "peer_timeout" \| "expired" \| "server_shutdown" \| "protocol_error", message }` |
 | `pong` | `{ nonce }` (echo) |
-| `error` | `{ code, message, correlationId? }` — stable codes, safe text |
+| `error` | `{ code, message }` — stable codes, safe text (correlation carried by envelope `id`) |
 
 `turn.credentials` is never issued to non-members. The TURN shared secret never leaves the signaling service; credentials
 follow coturn's `use-auth-secret` (TURN REST) format: `username = "<unix-expiry>:<random>"`, `credential =
-base64(HMAC-SHA-1(sharedSecret, username))`, lifetime default 600 s. (Agent-transport HMAC-SHA-1 is required by coturn's
+base64(HMAC-SHA-1(sharedSecret, username))`, lifetime default 600 s. (TURN REST HMAC-SHA-1 is required by coturn's
 ephemeral credential mechanism; it is not used for application E2EE.)
 
 ### 3.4 Server room projection states
@@ -149,12 +149,14 @@ Signaling `error.payload.code` values: `INVALID_MESSAGE`, `UNSUPPORTED_VERSION`,
 `MESSAGE_TOO_LARGE`, `RATE_LIMITED`, `ROOM_NOT_FOUND`, `ROOM_FULL`, `ROOM_EXPIRED`, `ROOM_CLOSED`, `NOT_A_MEMBER`,
 `ALREADY_IN_ROOM`, `ILLEGAL_STATE`, `TURN_UNAVAILABLE`, `SERVER_DRAINING`, `INTERNAL_ERROR`.
 
-WebSocket close codes: `1000` normal, `1001` going away, `1003` unsupported data, `1008` policy violation, `1009`
-message too big, `1011` internal error, `1013` try again later (draining), `4001` session replaced by resume, `4002`
-session expired/closed, `4003` rate limited, `4004` protocol violation. Close reasons are short stable codes only.
+WebSocket close codes: `1000` normal, `1001` going away, `1003` unsupported data, `1008` policy violation (e.g., slow consumer / abusive flood), `1009`
+message too big, `1011` internal error, `1013` try again later (draining), `4002`
+session expired/closed, `4003` rate limited, `4004` protocol violation. (RFC 6455 reserved code `1004` is never sent.)
+Close reasons are short stable codes only.
 
-Day 1 HTTP surface codes (implemented): `NOT_FOUND` (404), `METHOD_NOT_ALLOWED` (405), `ORIGIN_NOT_ALLOWED` (403 on
-`/ws`), `NOT_IMPLEMENTED` (501 on `/ws`), `INTERNAL_ERROR` (500 JSON encoding fallback).
+HTTP surface codes implemented on Day 1: `NOT_FOUND` (404), `METHOD_NOT_ALLOWED` (405), `ORIGIN_NOT_ALLOWED` (403 on
+`/ws`), `INVALID_REQUEST` (400 for query strings on `/ws`), `NOT_IMPLEMENTED` (501 on `/ws`), `INTERNAL_ERROR` (500
+JSON encoding fallback).
 
 ## 4. Data plane
 

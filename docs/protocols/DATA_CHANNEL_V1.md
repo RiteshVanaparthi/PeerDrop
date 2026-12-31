@@ -66,7 +66,8 @@
    channel or in person.
 2. Each user explicitly chooses **Codes match** or **Abort**. Nothing is auto-confirmed.
 3. **Codes match** sends the encrypted control message `verify.confirm` (`{}`). **Abort** sends encrypted `verify.abort`
-   (`{ "code": "USER_ABORT" }`), then closes the channel; state → `CANCELLED`/`FAILED` (`VERIFICATION_ABORTED`).
+   (`{ "code": "USER_ABORT" }`), then closes the channel; session state → `CANCELLED` (reason code
+   `VERIFICATION_ABORTED`).
 4. A peer enters `READY` only when all are true: peer `handshake.confirm` verified, local user confirmed, peer's
    authenticated `verify.confirm` received. Any mismatch, abort, channel close, or protocol violation before `READY`
    makes the session `FAILED`/`CANCELLED` and discards keys.
@@ -236,8 +237,8 @@ on close / error / cancel:
 - Either peer may send `transfer.cancel` (user cancel) or `transfer.error` (write failure, protocol error, auth failure,
   timeout). On receipt, stop all scheduling/reading/writing, abort writers, discard unverified output, and transition to
   `CANCELLED` or `FAILED`. Cancellation is idempotent and terminal for the transfer attempt.
-- On `manifest.reject`, no chunks are ever sent; sender transitions to `REJECTED`/`CANCELLED` terminal state for the
-  attempt.
+- On `manifest.reject`, no chunks are ever sent; the nested transfer transitions to `REJECTED` and the client session
+  transitions to `CANCELLED` (terminal for the attempt).
 - Cleanup (idempotent, safe after partial initialization): stop sender loop, reject waiters; close DataChannel and
   RTCPeerConnection; clear timers/listeners/AbortControllers/workers; close or abort writers; revoke object URLs; drop
   key references and byte buffers (best-effort fill with zero for mutable byte arrays); notify signaling via
