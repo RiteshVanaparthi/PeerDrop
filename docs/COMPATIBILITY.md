@@ -30,7 +30,7 @@ for a future session:
 | --- | --- | --- | --- |
 | Secure context (`window.isSecureContext`) | Yes | Strict boolean `true` | Web Crypto (`crypto.subtle`), WebRTC, service-worker-free secure APIs; `https://` or `http://localhost` only |
 | WebRTC DataChannel | Yes | `RTCPeerConnection` is a function and `RTCPeerConnection.prototype.createDataChannel` is a function | Data plane (`peerdrop-transfer-v1`) |
-| Web Crypto | Yes | `crypto.subtle.encrypt`, `decrypt`, `deriveBits` are functions and `crypto.getRandomValues` is a function | ECDH P-256, HKDF-SHA-256, AES-256-GCM, CSPRNG |
+| Web Crypto | Yes | `crypto.subtle` exposes `generateKey`, `importKey`, `exportKey`, `deriveBits`, `deriveKey`, `digest`, `sign`, `verify`, `encrypt`, `decrypt` and `crypto.getRandomValues` is a function | ECDH P-256, HKDF-SHA-256, HMAC-SHA-256, SHA-256, AES-256-GCM, CSPRNG |
 | IndexedDB | Yes | `indexedDB` is defined and non-null | Planned non-secret local bookkeeping / recovery markers |
 | File & Blob API | Yes | `File`, `Blob`, `ArrayBuffer` are functions | Reading selected files, bounded download fallback |
 | Origin Private File System | No (optional) | `navigator.storage.getDirectory` is a function | Optional local staging for partial files |
@@ -38,14 +38,11 @@ for a future session:
 
 Implementation notes and limits:
 
-- Detection is **API presence**, not a behavioral guarantee. A browser or embedded webview exposing a partial API
-  may still fail during a real handshake or write; every failure path must surface safely. The required list is a
-  readiness gate for future sessions, not proof of support.
-- The current detector checks `subtle.encrypt`, `decrypt`, and `deriveBits`; the planned runtime also needs
-  `sign`/`verify` (or `deriveKey`/HMAC) and `generateKey`. Before Day 3, extend detection to the exact methods the
-  crypto module uses and document browser quirks. This is a known gap in the readiness check.
-- `deriveBits` support for ECDH/HKDF and AES-GCM are standardized in current evergreen browsers, but cross-browser
-  behavior must be verified with the Day 3 vectors before making compatibility claims.
+- Detection checks **API presence** for all methods used by the handshake/AEAD design, not full algorithmic behavior. A
+  browser or embedded webview exposing a partial API may still fail during a real handshake or write; every failure path
+  must surface safely. The required list is a readiness gate for future sessions, not proof of support.
+- `deriveBits`, `deriveKey`, ECDH/HKDF, HMAC, SHA-256, and AES-GCM are standardized in current evergreen browsers, but
+  cross-browser behavior must be verified with the Day 3 vectors before making compatibility claims.
 - File System Access is Chromium-only today; OPFS is broader but has storage quota/eviction differences. On
   browsers without either, the planned fallback is memory-bounded Blob/download with an explicit warning.
 - Browsers that block third-party contexts, disable WebRTC via policy, or run in private modes with restricted
@@ -102,8 +99,7 @@ mis-render UTF-8 punctuation in terminal output; files are UTF-8.
 
 1. No real transfer exists yet to test on any browser (Days 2–4).
 2. Firefox, WebKit/Safari, Edge, and mobile browsers are completely untested for shell and future runtime.
-3. Capability detector does not yet check every Web Crypto method the handshake will call (sign/verify/generateKey/
-   deriveKey/import/export) or RTCDataChannel binaryType support behavior.
+3. Web Crypto behavioral verification against Day 3 vectors (method presence is now checked, algorithmic behavior is not yet tested) and RTCDataChannel `binaryType` behavior.
 4. No RTCDataChannel/backpressure or File System Access/OPFS behavioral tests.
 5. TURN relay path and UDP-blocked/firewalled network behavior are untested; coturn has no TURN/TLS/TCP fallback.
 6. No automated responsive, 200% zoom, touch, or screen-reader testing.

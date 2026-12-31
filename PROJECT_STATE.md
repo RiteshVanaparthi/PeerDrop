@@ -1,10 +1,10 @@
 # PeerDrop - Project State
 
-Last updated: 2026-12-31 18:05 UTC
-Project version: 0.1.0-unreleased (Day 1 foundation)
-Branch: feat/day-1-foundation
-Commit: 8a03d43bce65fe2f5f29bb65a5399b5b76357c2e (implementation commit; status updates are committed separately on the same branch)
-Base: c97f70a203c4d967f44f1422fc14ced34d54b9a4 (`origin/main`, original MIT license and repository history preserved)
+Last updated: 2026-12-31 18:26 UTC
+Project version: 0.1.0-unreleased (Day 1 foundation + Day 2 prerequisites)
+Branch: feat/day-2-prereqs
+Commit: b77b59a0a5e6ed867e9bbb9504dd46482e87f25c (base; Day 2 prerequisite commit recorded on commit)
+Base: b77b59a0a5e6ed867e9bbb9504dd46482e87f25c (`origin/main`, PR #1 merged; original MIT license and repository history preserved)
 Deployment: not deployed (no public VM, DNS name, or TLS certificate exists; production assets validated locally only)
 
 ## Product state
@@ -16,17 +16,24 @@ Deployment: not deployed (no public VM, DNS name, or TLS certificate exists; pro
   explicit "Foundation preview" notice. No fake transfer controls exist. Evidence: `npm test` (4 files, 25 tests),
   `npm run build`, Playwright Chromium shell spec.
 - **Implemented — pure client modules:** canonical invitation fragment codec/validator
-  (`#/join/<transferId>.<pairingSecret>`, 32-byte unpadded base64url tokens, non-canonical trailing bits rejected,
-  query-string secrets rejected, `history.replaceState` fragment strip, CSPRNG generation, best-effort wipe); 12-state
-  client session transition table with terminal-state enforcement; injectable browser capability detector. Not yet
-  wired to a live join/transfer route.
+  (`#/join/<transferId>.<pairingSecret>`, 32-byte unpadded base64url tokens, non-canonical trailing bits rejected in
+  both `parseInvitationFragment` and `buildInvitationFragment`, query-string secrets rejected, `history.replaceState`
+  fragment strip, CSPRNG generation, best-effort wipe); 12-state client session transition table with terminal-state
+  enforcement; injectable browser capability detector (now checking all 10 required `crypto.subtle` methods used by the
+  handshake/AEAD design plus `getRandomValues`). Not yet wired to a live join/transfer route.
 - **Implemented — Go 1.27.5 signaling foundation (`services/signaling`, standard library only):** fail-closed
-  environment configuration; canonical origin allowlist; `/healthz` (200 liveness JSON), `/readyz` (200 ready, 503
-  `not_ready` / `signaling: draining` during shutdown), `/ws` (origin gate then `501 NOT_IMPLEMENTED`, never upgrades);
-  JSON 404/405 errors; security headers and `Cache-Control: no-store`; graceful SIGINT/SIGTERM shutdown bounded by
-  `SHUTDOWN_TIMEOUT`; `-healthcheck=URL` probe for distroless containers; exit codes 0/1/2; structured `log/slog` JSON
-  (production) or text (development) with allowlisted fields only. `/ws` rejects missing, duplicate, malformed, or
-  unlisted `Origin` with `403 ORIGIN_NOT_ALLOWED`; an exactly allowlisted origin gets `501 NOT_IMPLEMENTED`.
+  environment configuration (including strict ASCII-digit, no-leading-zero ports and control-char/backslash rejection
+  in origins); canonical origin allowlist; `/healthz` (200 liveness JSON), `/readyz` (200 ready, 503 `not_ready` /
+  `signaling: draining` during shutdown), `/ws` (origin gate → `403 ORIGIN_NOT_ALLOWED`, query-string gate → `400
+  INVALID_REQUEST`, clean allowlisted origin → `501 NOT_IMPLEMENTED`, never upgrades); JSON 404/405 errors; security
+  headers and `Cache-Control: no-store`; graceful SIGINT/SIGTERM shutdown bounded by `SHUTDOWN_TIMEOUT`;
+  `-healthcheck=URL` probe for distroless containers; exit codes 0/1/2; structured `log/slog` JSON (production) or
+  text (development) with allowlisted fields only.
+- **Implemented — shared Day 2 protocol fixtures (`packages/protocol/`):** `signaling_v1.json` (limits, canonical and
+  non-canonical 32/16-byte base64url tokens, error codes, RFC 6455/app close codes excluding reserved `1004`, valid
+  client/server envelopes, raw invalid JSON cases including duplicate keys and forbidden `inviteSecret`) and
+  `crypto_v1.json` (suite, DataChannel label, HKDF/transcript labels, limits, `SHA-256("")`, and zero-key safety-code
+  vector `4347 0540 8899 7530`). Verified in Go via `services/signaling/internal/protocolfixtures/fixtures_test.go`.
 - **Implemented — hardened deployment assets (`deploy/`):**
   - `deploy/compose.yaml`: production Caddy edge, private signaling service, host-networked coturn; read-only
     root filesystems, dropped capabilities, `no-new-privileges`, non-root/dedicated users, resource/PID limits, bounded
@@ -36,8 +43,9 @@ Deployment: not deployed (no public VM, DNS name, or TLS certificate exists; pro
     HTTPS/ACME, strict CSP/HSTS/COOP/CORP/Permissions-Policy, `/assets/*` real 404, SPA fallback, and reverse proxy for
     `/healthz`, `/readyz`, `/api/*`, `/ws`.
   - coturn 4.19.2 hardened image: `apk upgrade`, base file capability removed, runs as `nobody` with `cap_drop: ALL`;
-    entrypoint validates secret file (64–128 hex), DNS-only realm, public IPv4, optional private IPv4, ordered relay
-    range within 49152–65535 (≤201 ports); renders `/tmp/turnserver.conf` under `umask 077` with shared-secret auth,
+    entrypoint validates secret file (64–128 hex), DNS-only realm (≤253 chars, no empty or hyphen-bounded labels),
+    public IPv4 (including rejecting `192.0.0.0/24` and `198.18.0.0/15`), optional private IPv4, ordered relay range
+    within 49152–65535 (≤201 ports); renders `/tmp/turnserver.conf` under `umask 077` with shared-secret auth,
     `no-tls`, `no-tcp-relay`, `no-multicast-peers`, quotas (`total-quota=64`, `max-bps=5000000`). Secret is a
     git-ignored host file mounted as a Compose secret.
   - `deploy/compose.dev.yaml`: Vite + `go run` development stack with read-only source mounts, loopback ports, and
@@ -88,21 +96,21 @@ prefixed with `export PATH="/c/Users/rithv/AppData/Local/Temp/opencode/tools/go/
 | `npm run lint` (in `apps/web`) | PASS | Windows, Node 24.13.1 | `eslint . --max-warnings 0`, zero warnings/errors. Run inside validation. |
 | `npm run typecheck` (in `apps/web`) | PASS | Windows, Node 24.13.1 | `tsc -b --pretty false`, strict project references. Run inside validation. |
 | `npm test` (in `apps/web`) | PASS | Windows, Node 24.13.1 | Vitest 5.1.2: 4 test files, 25 tests passed (`App`, invitation, session machine, browser capabilities). Run inside validation. |
-| `npm run build` (in `apps/web`) | PASS | Windows, Node 24.13.1 | Vite 8.4.6: 2328 modules; `dist/index.html` 0.77 kB (gzip 0.44), `assets/index-Cue6ZTAo.js` 307.64 kB (gzip 97.22), `assets/index-gy3K1CEZ.css` 36.70 kB (gzip 11.95). Run inside validation. |
-| `gofmt -l .`; `go vet ./...`; `go test ./... -count=1`; `go build -trimpath -ldflags="-s -w -buildid=" ./cmd/server` | PASS | Windows, Go 1.27.5 | `sh scripts/check-go.sh` inside validation: no unformatted files, vet clean, all 5 packages passed (`cmd/server`, `internal/config`, `internal/healthprobe`, `internal/httpserver`, `internal/logging`), stripped build succeeded. |
-| `CGO_ENABLED=1 go test -race ./... -count=1` | PASS | Docker `golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e`, source mounted read-only | Native Windows `-race` requires gcc, which this host lacks (`cgo: C compiler "gcc" not found`); race run executed in the pinned Linux Go container. All 5 packages passed. |
-| `sh scripts/validate.sh --audit` (root) | PASS | Git Bash / Windows 11, tools above | Runs format/lint/typecheck/unit/build, Go checks, license policy, Compose/Caddy validation, `npm audit --audit-level=high` (`found 0 vulnerabilities`), `govulncheck ./...` (`No vulnerabilities found.`). Exit 0. Caddy validate writes informational JSON logs to stderr. |
-| `node scripts/check-licenses.mjs` | PASS | Windows, Node 24.13.1 | 318 resolved npm packages; only reviewed exceptions `caniuse-lite` (CC-BY-4.0) and `lightningcss*` (MPL-2.0, build-time); Go signaling module: 0 third-party modules. |
+| `npm run build` (in `apps/web`) | PASS | Windows, Node 24.13.1 | Vite 8.4.6: 2328 modules; `dist/index.html` 0.77 kB (gzip 0.44), `assets/index-D5hIkYsI.js` 307.73 kB (gzip 97.29), `assets/index-gy3K1CEZ.css` 36.70 kB (gzip 11.95). Run inside validation. |
+| `gofmt -l .`; `go vet ./...`; `go test ./... -count=1`; `go build -trimpath -ldflags="-s -w -buildid=" ./cmd/server` | PASS | Windows, Go 1.27.5 | `sh scripts/check-go.sh` inside validation: no unformatted files, vet clean, all 6 packages passed (`cmd/server`, `internal/config`, `internal/healthprobe`, `internal/httpserver`, `internal/logging`, `internal/protocolfixtures`), stripped build succeeded. |
+| `CGO_ENABLED=1 go test -race ./... -count=1` | PASS | Docker `golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e`, source mounted read-only | Native Windows `-race` requires gcc, which this host lacks (`cgo: C compiler "gcc" not found`); race run executed in the pinned Linux Go container (2026-12-31 18:24 UTC). All 6 packages passed incl. `internal/protocolfixtures`. |
+| `sh scripts/validate.sh --audit` (root) | PASS | Git Bash / Windows 11, tools above | Latest run (2026-12-31 18:25 UTC) on `feat/day-2-prereqs`: Prettier, ESLint `--max-warnings 0`, `tsc -b`, Vitest (4 files, 25 tests), Vite build (`dist/assets/index-D5hIkYsI.js` 307.73 kB / gzip 97.29 kB), `gofmt`, `go vet`, `go test ./... -count=1` (all 6 packages incl. `internal/protocolfixtures`), trimmed Go build, license policy (318 npm packages, Go stdlib only), Compose/Caddy validation, `npm audit --audit-level=high` (`found 0 vulnerabilities`), `govulncheck ./...` (`No vulnerabilities found.`). Exit 0. |
+| `node scripts/check-licenses.mjs` | PASS | Windows, Node 24.13.1 | 318 resolved npm packages; only reviewed exceptions `caniuse-lite` (CC-BY-4.0) and `lightningcss*` (MPL-2.0, build-time); Go signaling module: 0 third-party modules. Run inside validation. |
 | `sh scripts/check-compose.sh` | PASS | Git Bash; Compose v5.5.1; local Caddy 2.10.2 | `deploy/compose.yaml` validates with `deploy/.env.example`, `deploy/compose.dev.yaml` validates, `deploy/caddy/Caddyfile` validates. Run inside validation. |
-| `sh scripts/check-e2e.sh` | PASS | Windows, Node 24.13.1, Go 1.27.5, Playwright Chromium 1.66.1 | 1 Chromium test passed (`tests/e2e/app.spec.ts`): title, hero, live "Signaling online" badge against real Go backend on `127.0.0.1:18080` via Vite on `127.0.0.1:14173`, 7 readiness items, "Foundation preview" notice, security dialog open/Escape close. 1 passed (8.9s). |
-| GitHub Actions CI (`.github/workflows/ci.yml`), run `53013360023` on commit `4b698fa` | PASS | `ubuntu-latest` runners, trigger `pull_request` (PR #1) | All 6 jobs succeeded: Web (format/lint/typecheck/unit tests/build), Go (gofmt/vet/race tests/build), Chromium shell E2E, Compose/Caddy validation, container builds + built-image Caddyfile validation + Trivy fixable HIGH/CRITICAL scans for signaling/Caddy/coturn, and security (gitleaks history scan, npm audit, govulncheck, license policy). Run: https://github.com/RiteshVanaparthi/PeerDrop/actions/runs/53013360023 |
+| `sh scripts/check-e2e.sh` | PASS | Windows, Node 24.13.1, Go 1.27.5, Playwright Chromium 1.66.1 | Latest run (2026-12-31 18:25 UTC): 1 Chromium test passed (`tests/e2e/app.spec.ts`) in 9.2s against real Go server on `127.0.0.1:18080` via Vite proxy. |
+| `docker build` + Trivy image scans (`peerdrop-signaling:local`, `peerdrop-coturn:local`) | PASS | Docker 29.7.2, Trivy 0.77.0 | Latest run (2026-12-31 18:25 UTC): both rebuilt images exited 0 with `0` fixable HIGH/CRITICAL vulnerabilities (Debian 12.15, Go binary, Alpine 3.24.4). Caddy image was not rebuilt (unchanged since PR #1). |
+| `gitleaks dir . --no-banner --redact --exit-code 1` | PASS | gitleaks 8.30.1, Windows | Latest run (2026-12-31 18:24 UTC): `935.08 KB` scanned, `no leaks found` (after replacing a synthetic base64 credential string in `signaling_v1.json` that tripped `generic-api-key` with a zero-entropy 20-byte base64 fixture). History scan through `8a03d43`: no leaks found (earlier run). |
+| coturn entrypoint negative validation (IP & realm checks) | PASS | Git Bash, Windows | Verified `192.0.0.1`, `198.18.0.1`, `198.19.255.1`, `203.0.113.10`, `bad..realm`, `-bad.example`, `bad-.example`, `bad.-example.test`, `bad-.example.test`, and a 254-char realm are all rejected with exit 1. |
+| GitHub Actions CI (`.github/workflows/ci.yml`), run `53013360023` on commit `4b698fa` | PASS | `ubuntu-latest` runners, trigger `pull_request` (PR #1, now merged at `b77b59a`) | All 6 jobs succeeded prior to `feat/day-2-prereqs`; run CI on the new branch PR after pushing. Run: https://github.com/RiteshVanaparthi/PeerDrop/actions/runs/53013360023 |
 | E2E two-peer transfer (byte-identical browser-to-browser file transfer) | NOT RUN | — | Not implemented (Days 2–4); no transfer path exists to test. Must not be claimed. |
-| Container image builds: signaling, Caddy, coturn (`docker build -f ... -t peerdrop-*:local .`) | PASS | Docker 29.7.2, `linux/amd64` | Signaling rebuilt at 17:57 UTC after the final origin-gate change; Caddy (`2.11.9+peerdrop.1`, patched modules) and coturn (`apk upgrade`, capability stripped) built earlier in this Day 1 session. Caddyfile validated locally with Caddy 2.10.2. All three images also built and passed Trivy scans in CI run `53013360023` (Ubuntu runner), which validated the built Caddy image. Multi-arch manifests were not built locally. |
-| Trivy image scans: `trivy image --quiet --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 peerdrop-{signaling,caddy,coturn}:local` | PASS | Trivy 0.77.0, DB updated 2026-12-31 | Exit 0 for all three images: 0 fixable HIGH/CRITICAL vulnerabilities (signaling Debian 12.15 + Go binary; Caddy Alpine 3.24.4 + Go binary; coturn Alpine 3.24.4). No findings were suppressed. |
-| Signaling container runtime smoke test (`docker run` production env, read-only, `cap_drop: ALL`, `no-new-privileges`, port 18181/18182) | PASS | Docker 29.7.2, `peerdrop-signaling:local`, UID/GID 65532:65532 | `/healthz` 200 expected JSON; `/readyz` 200 ready JSON; `/ws` missing Origin 403, allowed Origin 501, denied Origin 403; `POST /healthz` 405 + error JSON; headers present (`Cache-Control: no-store`, CSP, CORP, Referrer-Policy, X-Content-Type-Options, X-Frame-Options); `/server -healthcheck=...` exit 0; SIGTERM graceful exit 0; JSON logs show only allowlisted fields and no test token/query/path/origin (a request to `/not-found?token=supersecret` logged route `unmatched` only). |
-| Caddy + signaling + coturn integration (local production images with temporary uncommitted port/coturn overrides) | PASS | Docker Desktop 29.7.2, local test certificate (`curl -k`) | Earlier in this Day 1 session: `/` 200 HTML, `/assets` existing 200 and missing 404, SPA fallback 200, `/healthz` 200, `/readyz` 200, `/ws` 403/501 behavior, POST `/healthz` 405, security headers/CSP/HSTS/COOP/CORP/Permissions-Policy/Referrer-Policy verified, missing `Server` header. Not a real ACME/Linux host deployment. |
-| coturn runtime config and negative validation (container runs, rendered `/tmp/turnserver.conf`, invalid inputs) | PASS | Docker 29.7.2, `peerdrop-coturn:local`/hardened image, temporary test secret | Earlier in this Day 1 session: entrypoint rejects missing/invalid/short secret, non-public/documentation external IPv4, invalid/private-mismatch inputs, bad realm/port ranges/too-wide range; valid input runs `turnserver` as `nobody` (65534) with read-only rootfs, tmpfs `/tmp`, `cap_drop: ALL`; rendered config uses shared-secret auth, `no-tls`, `no-tcp-relay`, quotas, relay range. No authenticated relay session yet (no credential issuer). |
-| `gitleaks dir . --no-banner --redact --exit-code 1`; `gitleaks git . --no-banner --redact --exit-code 1` | PASS | gitleaks 8.30.1, Windows | Working tree scan: no leaks found (exit 0). History scan through implementation commit `8a03d43`: 2 commits scanned, no leaks found (exit 0). |
+| Signaling container runtime smoke test (`docker run` production env, read-only, `cap_drop: ALL`, `no-new-privileges`, port 18181/18182) | PASS | Docker 29.7.2, `peerdrop-signaling:local`, UID/GID 65532:65532 | Earlier Day 1 run: `/healthz` 200 expected JSON; `/readyz` 200 ready JSON; `/ws` missing Origin 403, allowed Origin 501, denied Origin 403; `POST /healthz` 405 + error JSON; headers present; `/server -healthcheck=...` exit 0; SIGTERM graceful exit 0; allowlisted JSON logs verified. |
+| Caddy + signaling + coturn integration (local production images with temporary uncommitted port/coturn overrides) | PASS | Docker Desktop 29.7.2, local test certificate (`curl -k`) | Earlier Day 1 run: `/` 200 HTML, `/assets` existing 200 and missing 404, SPA fallback 200, `/healthz` 200, `/readyz` 200, `/ws` 403/501 behavior, POST `/healthz` 405, security headers verified, missing `Server` header. Not a real ACME/Linux host deployment. |
+| coturn runtime config and negative validation (container runs, rendered `/tmp/turnserver.conf`, invalid inputs) | PASS | Docker 29.7.2, `peerdrop-coturn:local`/hardened image, temporary test secret | Earlier Day 1 run: entrypoint rejects invalid secrets/IPs/realms/ranges; valid input runs `turnserver` as `nobody` (65534) with read-only rootfs, tmpfs `/tmp`, `cap_drop: ALL`; rendered config uses shared-secret auth, `no-tls`, `no-tcp-relay`, quotas, relay range. No authenticated relay session yet. |
 | Public deployment, real ACME certificate, external port scan, backup/restore drill, load/abuse test, independent crypto/security audit | NOT RUN | — | No Linux VM/public domain exists; runtime features and audit prerequisites do not exist yet. |
 
 ## Security review
@@ -113,8 +121,9 @@ prefixed with `export PATH="/c/Users/rithv/AppData/Local/Temp/opencode/tools/go/
 - **Peer verification:** designed in [docs/PROTOCOL_SPEC.md](docs/PROTOCOL_SPEC.md),
   [docs/security/CRYPTOGRAPHY.md](docs/security/CRYPTOGRAPHY.md), and ADR 0005 (ECDH P-256, pairing-secret-derived
   HKDF salt, directional AES-256-GCM keys, confirmation HMACs, 16-digit safety code, explicit confirmation), with a
-  worked safety-code example. **Not implemented**; no known-answer vectors, negative handshake tests, or UI exist yet.
-  No peer-verification claim is made.
+  worked safety-code example. **Not implemented**; seed vectors (`SHA-256("")` and the zero-key safety-code vector) are
+  now in `packages/protocol/fixtures/` and verified in Go, but no ECDH/HKDF/handshake implementation, negative
+  handshake tests, or UI exist yet. No peer-verification claim is made.
 - **Key/nonce handling:** designed only (52-byte AAD header, directional 96-bit nonce = 8-byte prefix + 32-bit counter,
   strict sequence equality, abort before `0xFFFFFFFF`, memory-only secrets, best-effort wiping, no persistence). Only
   the CSPRNG invitation-secret and fragment-stripping helpers are implemented and unit-tested.
@@ -123,7 +132,7 @@ prefixed with `export PATH="/c/Users/rithv/AppData/Local/Temp/opencode/tools/go/
   local images: 0; license policy: PASS with only reviewed build-time exceptions. Go module has zero third-party
   dependencies. No findings were suppressed; no SBOM/provenance generated yet. GitHub Actions run `53013360023` also passed its gitleaks history scan, npm audit, govulncheck, license policy, container builds, and Trivy image scans on Ubuntu.
 - **Implemented controls verified:** fail-closed config validation and origin canonicalization; `/ws` fail-closed
-  origin gate including missing-Origin rejection; privacy-safe logging; health/readiness/graceful draining; hardened
+  origin gate (403) and query-string gate (400); privacy-safe logging; health/readiness/graceful draining; hardened
   images/Compose definitions; Caddy CSP/header/trailing 404 behavior locally; coturn shared-secret config and negative
   validation; invitation canonicalization and query-secret rejection; CSPRNG-only token helper.
 - **Known security gaps:** no signaling/E2EE/transfer runtime; no rate limiting yet; production signaling sees Caddy's
@@ -153,7 +162,13 @@ prefixed with `export PATH="/c/Users/rithv/AppData/Local/Temp/opencode/tools/go/
   `53013360023` (all 6 jobs); see PR #1's latest run for follow-up status commits.
 - **CI/build scope:** images built and scanned locally on `linux/amd64` only; arm64 builds not exercised. Caddy is
   built from pinned source with patched modules during Day 1; base images (`node`, `go`, `alpine`, `distroless`,
-  `coturn`) and Actions need regular updates/rebuilds and Dependabot review.
+  `coturn`) and Actions need regular updates/rebuilds and Dependabot review. As of 2026-12-31, four Dependabot branches
+  exist on `origin` (not yet reviewed/merged): `alpine-3.25`, `node-26.15.1-bookworm-slim`, `jsdom-31.3.0`, and
+  `types/node-26.6.12`.
+- **Day 2 dependency pre-check (not yet added to `go.mod`):** `github.com/coder/websocket` (formerly `nhooyr/websocket`)
+  checked 2026-12-31 — **ISC License**, actively maintained, latest release `v1.8.17` on pkg.go.dev. Keep `go.mod`
+  stdlib-only until Day 2 implements `/ws`, then pin `v1.8.17`, commit `go.sum`, and deliberately update
+  `scripts/check-licenses.mjs` and `scripts/check-dependencies.sh`.
 - **Design-only crypto/protocol:** the safety-code worked example in the docs is an algorithm check, not a security
   recommendation or test-vector suite; full known-answer and negative tests are mandatory before implementing or
   claiming cryptographic security.
@@ -178,10 +193,13 @@ prefixed with `export PATH="/c/Users/rithv/AppData/Local/Temp/opencode/tools/go/
 
 ## Next concrete actions
 
-1. **Day 2 — signaling runtime:** add pinned reviewed WebSocket library (`github.com/coder/websocket` planned, ISC),
-   strict JSON/message decoding under the 64 KiB pre-decode cap, in-memory room store with expiry/reconnect grace using
-   injected clocks, sender/receiver authorization, SDP/ICE relay, rate limits, trusted-proxy configuration, TURN REST
-   credential minter reading the secret file into signaling, drain/close handling, and negative/protocol/race tests.
+1. **Day 2 — signaling runtime:** add pinned `github.com/coder/websocket@v1.8.17` (ISC, verified 2026-12-31; update
+   `go.sum`, `scripts/check-licenses.mjs`, and `scripts/check-dependencies.sh` deliberately), wire strict JSON/message
+   decoding directly against `packages/protocol/fixtures/signaling_v1.json` under the 64 KiB pre-decode cap,
+   in-memory room store with expiry/30 s reconnect grace (never replacing live slots) using injected clocks,
+   sender/receiver authorization, SDP/ICE relay, rate limits, trusted-proxy configuration, TURN REST credential minter
+   reading the secret file into signaling, drain/close handling (using valid close codes only — never `1004`), and
+   negative/protocol/fuzz/race tests.
 2. **Day 3 — encrypted data plane:** implement and test invitation join route, WebRTC negotiation, DataChannel framing,
    ECDH/HKDF/AES-GCM handshake with known-answer vectors, safety-code UI/logic, confirmation MACs, and manifest
    consent; run in two isolated browser contexts.

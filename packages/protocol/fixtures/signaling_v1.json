@@ -1,0 +1,432 @@
+{
+  "version": 1,
+  "limits": {
+    "maxMessageBytes": 65536,
+    "maxJsonNestingDepth": 8,
+    "maxSdpBytes": 16384,
+    "maxIceCandidateBytes": 1024,
+    "maxIceCandidatesPerDirection": 64,
+    "maxSdpMidBytes": 64,
+    "maxSdpMLineIndex": 255,
+    "maxUsernameFragmentBytes": 256,
+    "roomTtlSeconds": 900,
+    "roomIdleTimeoutSeconds": 300,
+    "roomReconnectGraceSeconds": 30,
+    "turnCredentialTtlSeconds": 600,
+    "turnCredentialsPerMemberPer10Min": 8,
+    "maxActiveRooms": 500,
+    "maxConcurrentConnections": 1000
+  },
+  "tokens": {
+    "valid32ByteBase64Url": [
+      "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "ERERERERERERERERERERERERERERERERERERERERERE",
+      "IiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiI",
+      "MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM",
+      "__________________________________________8"
+    ],
+    "invalid32ByteBase64Url": [
+      "",
+      "short",
+      "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB",
+      "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+",
+      "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/"
+    ],
+    "valid16ByteBase64Url": [
+      "AAAAAAAAAAAAAAAAAAAAAA",
+      "RERERERERERERERERERERA",
+      "VVVVVVVVVVVVVVVVVVVVVQ"
+    ],
+    "invalid16ByteBase64Url": [
+      "",
+      "short",
+      "AAAAAAAAAAAAAAAAAAAAAB",
+      "AAAAAAAAAAAAAAAAAAAAAA=",
+      "AAAAAAAAAAAAAAAAAAAAAF",
+      "AAAAAAAAAAAAAAAAAAAAA+"
+    ]
+  },
+  "errorCodes": [
+    "ALREADY_IN_ROOM",
+    "ILLEGAL_STATE",
+    "INTERNAL_ERROR",
+    "INVALID_MESSAGE",
+    "INVALID_PAYLOAD",
+    "MESSAGE_TOO_LARGE",
+    "NOT_A_MEMBER",
+    "RATE_LIMITED",
+    "ROOM_CLOSED",
+    "ROOM_EXPIRED",
+    "ROOM_FULL",
+    "ROOM_NOT_FOUND",
+    "SERVER_DRAINING",
+    "TURN_UNAVAILABLE",
+    "UNKNOWN_TYPE",
+    "UNSUPPORTED_VERSION"
+  ],
+  "closeCodes": {
+    "allowed": [1000, 1001, 1003, 1008, 1009, 1011, 1013, 4002, 4003, 4004],
+    "forbiddenReserved": [1004, 1005, 1006, 1015]
+  },
+  "sessionClosedReasons": [
+    "peer_left",
+    "peer_timeout",
+    "expired",
+    "server_shutdown",
+    "protocol_error"
+  ],
+  "validClientMessages": [
+    {
+      "name": "session.create",
+      "message": {
+        "v": 1,
+        "type": "session.create",
+        "id": "RERERERERERERERERERERA",
+        "payload": {}
+      }
+    },
+    {
+      "name": "session.join",
+      "message": {
+        "v": 1,
+        "type": "session.join",
+        "id": "RERERERERERERERERERERA",
+        "transferId": "ERERERERERERERERERERERERERERERERERERERERERE",
+        "payload": {}
+      }
+    },
+    {
+      "name": "session.resume",
+      "message": {
+        "v": 1,
+        "type": "session.resume",
+        "id": "RERERERERERERERERERERA",
+        "transferId": "ERERERERERERERERERERERERERERERERERERERERERE",
+        "payload": {
+          "resumeToken": "IiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiI"
+        }
+      }
+    },
+    {
+      "name": "signal.offer",
+      "message": {
+        "v": 1,
+        "type": "signal.offer",
+        "id": "RERERERERERERERERERERA",
+        "transferId": "ERERERERERERERERERERERERERERERERERERERERERE",
+        "payload": {
+          "description": {
+            "type": "offer",
+            "sdp": "v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\n"
+          }
+        }
+      }
+    },
+    {
+      "name": "signal.answer",
+      "message": {
+        "v": 1,
+        "type": "signal.answer",
+        "id": "RERERERERERERERERERERA",
+        "transferId": "ERERERERERERERERERERERERERERERERERERERERERE",
+        "payload": {
+          "description": {
+            "type": "answer",
+            "sdp": "v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\n"
+          }
+        }
+      }
+    },
+    {
+      "name": "signal.ice",
+      "message": {
+        "v": 1,
+        "type": "signal.ice",
+        "id": "RERERERERERERERERERERA",
+        "transferId": "ERERERERERERERERERERERERERERERERERERERERERE",
+        "payload": {
+          "candidate": {
+            "candidate": "candidate:1 1 UDP 2122260223 192.0.2.1 54321 typ host",
+            "sdpMid": "0",
+            "sdpMLineIndex": 0,
+            "usernameFragment": "abcd"
+          }
+        }
+      }
+    },
+    {
+      "name": "signal.ice end-of-candidates",
+      "message": {
+        "v": 1,
+        "type": "signal.ice",
+        "id": "RERERERERERERERERERERA",
+        "transferId": "ERERERERERERERERERERERERERERERERERERERERERE",
+        "payload": {
+          "candidate": {
+            "candidate": "",
+            "sdpMid": "0",
+            "sdpMLineIndex": null,
+            "usernameFragment": null
+          }
+        }
+      }
+    },
+    {
+      "name": "turn.credentials.request",
+      "message": {
+        "v": 1,
+        "type": "turn.credentials.request",
+        "id": "RERERERERERERERERERERA",
+        "transferId": "ERERERERERERERERERERERERERERERERERERERERERE",
+        "payload": {}
+      }
+    },
+    {
+      "name": "session.leave",
+      "message": {
+        "v": 1,
+        "type": "session.leave",
+        "id": "RERERERERERERERERERERA",
+        "transferId": "ERERERERERERERERERERERERERERERERERERERERERE",
+        "payload": {
+          "reason": "user_leave"
+        }
+      }
+    },
+    {
+      "name": "ping",
+      "message": {
+        "v": 1,
+        "type": "ping",
+        "id": "RERERERERERERERERERERA",
+        "payload": {
+          "nonce": "aB3dE5gH"
+        }
+      }
+    }
+  ],
+  "validServerMessages": [
+    {
+      "name": "session.created",
+      "message": {
+        "v": 1,
+        "type": "session.created",
+        "id": "VVVVVVVVVVVVVVVVVVVVVQ",
+        "transferId": "ERERERERERERERERERERERERERERERERERERERERERE",
+        "payload": {
+          "role": "sender",
+          "state": "WAITING_FOR_PEER",
+          "expiresAt": "2026-12-31T12:15:00Z",
+          "resumeToken": "IiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiI",
+          "signalingVersion": 1
+        }
+      }
+    },
+    {
+      "name": "session.joined",
+      "message": {
+        "v": 1,
+        "type": "session.joined",
+        "id": "VVVVVVVVVVVVVVVVVVVVVQ",
+        "transferId": "ERERERERERERERERERERERERERERERERERERERERERE",
+        "payload": {
+          "role": "receiver",
+          "state": "PAIRED",
+          "expiresAt": "2026-12-31T12:15:00Z",
+          "resumeToken": "MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM",
+          "peerPresent": true
+        }
+      }
+    },
+    {
+      "name": "session.resumed",
+      "message": {
+        "v": 1,
+        "type": "session.resumed",
+        "id": "VVVVVVVVVVVVVVVVVVVVVQ",
+        "transferId": "ERERERERERERERERERERERERERERERERERERERERERE",
+        "payload": {
+          "role": "receiver",
+          "state": "PAIRED",
+          "expiresAt": "2026-12-31T12:15:00Z",
+          "peerPresent": true
+        }
+      }
+    },
+    {
+      "name": "peer.joined",
+      "message": {
+        "v": 1,
+        "type": "peer.joined",
+        "id": "VVVVVVVVVVVVVVVVVVVVVQ",
+        "transferId": "ERERERERERERERERERERERERERERERERERERERERERE",
+        "payload": {
+          "role": "receiver",
+          "state": "PAIRED"
+        }
+      }
+    },
+    {
+      "name": "peer.presence",
+      "message": {
+        "v": 1,
+        "type": "peer.presence",
+        "id": "VVVVVVVVVVVVVVVVVVVVVQ",
+        "transferId": "ERERERERERERERERERERERERERERERERERERERERERE",
+        "payload": {
+          "role": "receiver",
+          "present": false
+        }
+      }
+    },
+    {
+      "name": "turn.credentials",
+      "message": {
+        "v": 1,
+        "type": "turn.credentials",
+        "id": "VVVVVVVVVVVVVVVVVVVVVQ",
+        "transferId": "ERERERERERERERERERERERERERERERERERERERERERE",
+        "payload": {
+          "ttlSeconds": 600,
+          "iceServers": [
+            {
+              "urls": ["stun:turn.example.invalid:3478"]
+            },
+            {
+              "urls": ["turn:turn.example.invalid:3478?transport=udp"],
+              "username": "1798719300:0123456789abcdef",
+              "credential": "AAAAAAAAAAAAAAAAAAAAAAAAAAA="
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "session.closed",
+      "message": {
+        "v": 1,
+        "type": "session.closed",
+        "id": "VVVVVVVVVVVVVVVVVVVVVQ",
+        "transferId": "ERERERERERERERERERERERERERERERERERERERERERE",
+        "payload": {
+          "reason": "expired",
+          "message": "This transfer session has expired."
+        }
+      }
+    },
+    {
+      "name": "pong",
+      "message": {
+        "v": 1,
+        "type": "pong",
+        "id": "VVVVVVVVVVVVVVVVVVVVVQ",
+        "payload": {
+          "nonce": "aB3dE5gH"
+        }
+      }
+    },
+    {
+      "name": "error",
+      "message": {
+        "v": 1,
+        "type": "error",
+        "id": "RERERERERERERERERERERA",
+        "transferId": "ERERERERERERERERERERERERERERERERERERERERERE",
+        "payload": {
+          "code": "ROOM_EXPIRED",
+          "message": "This transfer invitation has expired."
+        }
+      }
+    }
+  ],
+  "invalidClientMessages": [
+    {
+      "name": "missing version",
+      "raw": "{\"type\":\"ping\",\"id\":\"RERERERERERERERERERERA\",\"payload\":{\"nonce\":\"abc\"}}",
+      "expectedErrorCode": "UNSUPPORTED_VERSION"
+    },
+    {
+      "name": "unsupported version",
+      "raw": "{\"v\":2,\"type\":\"session.create\",\"id\":\"RERERERERERERERERERERA\",\"payload\":{}}",
+      "expectedErrorCode": "UNSUPPORTED_VERSION"
+    },
+    {
+      "name": "unknown type",
+      "raw": "{\"v\":1,\"type\":\"room.create\",\"id\":\"RERERERERERERERERERERA\",\"payload\":{}}",
+      "expectedErrorCode": "UNKNOWN_TYPE"
+    },
+    {
+      "name": "duplicate envelope key",
+      "raw": "{\"v\":1,\"v\":1,\"type\":\"session.create\",\"id\":\"RERERERERERERERERERERA\",\"payload\":{}}",
+      "expectedErrorCode": "INVALID_MESSAGE"
+    },
+    {
+      "name": "trailing data",
+      "raw": "{\"v\":1,\"type\":\"session.create\",\"id\":\"RERERERERERERERERERERA\",\"payload\":{}} {}",
+      "expectedErrorCode": "INVALID_MESSAGE"
+    },
+    {
+      "name": "client-supplied role claim",
+      "raw": "{\"v\":1,\"type\":\"session.create\",\"id\":\"RERERERERERERERERERERA\",\"role\":\"sender\",\"payload\":{}}",
+      "expectedErrorCode": "INVALID_MESSAGE"
+    },
+    {
+      "name": "transferId forbidden on session.create",
+      "raw": "{\"v\":1,\"type\":\"session.create\",\"id\":\"RERERERERERERERERERERA\",\"transferId\":\"ERERERERERERERERERERERERERERERERERERERERERE\",\"payload\":{}}",
+      "expectedErrorCode": "INVALID_MESSAGE"
+    },
+    {
+      "name": "transferId missing on session.join",
+      "raw": "{\"v\":1,\"type\":\"session.join\",\"id\":\"RERERERERERERERERERERA\",\"payload\":{}}",
+      "expectedErrorCode": "INVALID_MESSAGE"
+    },
+    {
+      "name": "pairing secret forbidden in session.join",
+      "raw": "{\"v\":1,\"type\":\"session.join\",\"id\":\"RERERERERERERERERERERA\",\"transferId\":\"ERERERERERERERERERERERERERERERERERERERERERE\",\"payload\":{\"inviteSecret\":\"MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM\"}}",
+      "expectedErrorCode": "INVALID_PAYLOAD"
+    },
+    {
+      "name": "non-canonical transferId trailing bits",
+      "raw": "{\"v\":1,\"type\":\"session.join\",\"id\":\"RERERERERERERERERERERA\",\"transferId\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB\",\"payload\":{}}",
+      "expectedErrorCode": "INVALID_MESSAGE"
+    },
+    {
+      "name": "non-canonical message id trailing bits",
+      "raw": "{\"v\":1,\"type\":\"session.create\",\"id\":\"AAAAAAAAAAAAAAAAAAAAAB\",\"payload\":{}}",
+      "expectedErrorCode": "INVALID_MESSAGE"
+    },
+    {
+      "name": "offer with answer sdp type",
+      "raw": "{\"v\":1,\"type\":\"signal.offer\",\"id\":\"RERERERERERERERERERERA\",\"transferId\":\"ERERERERERERERERERERERERERERERERERERERERERE\",\"payload\":{\"description\":{\"type\":\"answer\",\"sdp\":\"v=0\\r\\n\"}}}",
+      "expectedErrorCode": "INVALID_PAYLOAD"
+    },
+    {
+      "name": "offer sdp missing v=0 prefix",
+      "raw": "{\"v\":1,\"type\":\"signal.offer\",\"id\":\"RERERERERERERERERERERA\",\"transferId\":\"ERERERERERERERERERERERERERERERERERERERERERE\",\"payload\":{\"description\":{\"type\":\"offer\",\"sdp\":\"s=-\\r\\n\"}}}",
+      "expectedErrorCode": "INVALID_PAYLOAD"
+    },
+    {
+      "name": "ice candidate missing both sdpMid and sdpMLineIndex",
+      "raw": "{\"v\":1,\"type\":\"signal.ice\",\"id\":\"RERERERERERERERERERERA\",\"transferId\":\"ERERERERERERERERERERERERERERERERERERERERERE\",\"payload\":{\"candidate\":{\"candidate\":\"\",\"sdpMid\":null,\"sdpMLineIndex\":null,\"usernameFragment\":null}}}",
+      "expectedErrorCode": "INVALID_PAYLOAD"
+    },
+    {
+      "name": "invalid session.leave reason",
+      "raw": "{\"v\":1,\"type\":\"session.leave\",\"id\":\"RERERERERERERERERERERA\",\"transferId\":\"ERERERERERERERERERERERERERERERERERERERERERE\",\"payload\":{\"reason\":\"disconnect\"}}",
+      "expectedErrorCode": "INVALID_PAYLOAD"
+    },
+    {
+      "name": "invalid ping nonce",
+      "raw": "{\"v\":1,\"type\":\"ping\",\"id\":\"RERERERERERERERERERERA\",\"payload\":{\"nonce\":\"bad nonce!\"}}",
+      "expectedErrorCode": "INVALID_PAYLOAD"
+    },
+    {
+      "name": "resumeToken wrong length",
+      "raw": "{\"v\":1,\"type\":\"session.resume\",\"id\":\"RERERERERERERERERERERA\",\"transferId\":\"ERERERERERERERERERERERERERERERERERERERERERE\",\"payload\":{\"resumeToken\":\"short\"}}",
+      "expectedErrorCode": "INVALID_PAYLOAD"
+    }
+  ]
+}

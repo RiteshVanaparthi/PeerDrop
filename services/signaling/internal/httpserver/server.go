@@ -140,11 +140,16 @@ func (s *Server) handleReadiness(w http.ResponseWriter, _ *http.Request) {
 	})
 }
 
-// handleWebSocket enforces the configured browser origin policy before
-// reporting that the session runtime is not part of this foundation build.
+// handleWebSocket enforces the configured browser origin policy and rejects
+// query strings before reporting that the session runtime is not part of this
+// foundation build.
 func (s *Server) handleWebSocket(w http.ResponseWriter, r *http.Request) {
 	if !s.originAllowed(r) {
 		s.writeError(w, http.StatusForbidden, "ORIGIN_NOT_ALLOWED", "This origin is not allowed to open a signaling connection.")
+		return
+	}
+	if r.URL.RawQuery != "" || r.URL.ForceQuery {
+		s.writeError(w, http.StatusBadRequest, "INVALID_REQUEST", "Query strings are not permitted on the signaling endpoint.")
 		return
 	}
 	s.writeError(w, http.StatusNotImplemented, "NOT_IMPLEMENTED", "Signaling sessions are not enabled in this foundation build.")

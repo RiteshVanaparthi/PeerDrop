@@ -57,9 +57,11 @@ milestones (Day 2 signaling/rooms, Day 3 encrypted data plane, Day 4 transfer en
 | `apps/web/tests/e2e/app.spec.ts` | Playwright Chromium shell spec against real Go server via Vite proxy |
 | `services/signaling/cmd/server/` | Entry point, flags, signals, serve/shutdown, healthcheck mode |
 | `services/signaling/internal/config/` | Fail-closed environment config, origin canonicalization |
-| `services/signaling/internal/httpserver/` | `/healthz`, `/readyz`, `/ws` origin gate (501), JSON errors, middleware |
+| `services/signaling/internal/httpserver/` | `/healthz`, `/readyz`, `/ws` origin/query gate (403/400/501), JSON errors, middleware |
 | `services/signaling/internal/logging/` | `slog` JSON (prod) / text (dev) setup |
 | `services/signaling/internal/healthprobe/` | Distroless-compatible health probe client |
+| `services/signaling/internal/protocolfixtures/` | Go tests verifying shared `packages/protocol/fixtures/` vectors |
+| `packages/protocol/` | Shared v1 golden fixtures (signaling envelopes, tokens, close codes, crypto vectors) |
 | `deploy/compose.yaml` | Production model: Caddy + signaling + coturn hardening |
 | `deploy/compose.dev.yaml` | Development model: Vite + `go run` |
 | `deploy/caddy/` | Caddyfile (TLS, headers/CSP, proxy, SPA fallback) + Caddy/web source Dockerfile |

@@ -38,7 +38,9 @@ is_public_ipv4() {
       if (a == 169 && b == 254) exit 1
       if (a == 172 && b >= 16 && b <= 31) exit 1
       if (a == 192 && b == 168) exit 1
+      if (a == 192 && b == 0 && c == 0) exit 1
       if (a == 192 && b == 0 && c == 2) exit 1
+      if (a == 198 && (b == 18 || b == 19)) exit 1
       if (a == 198 && b == 51 && c == 100) exit 1
       if (a == 203 && b == 0 && c == 113) exit 1
       if (a >= 224) exit 1
@@ -66,8 +68,9 @@ fi
 
 realm="${TURN_REALM:-}"
 [ -n "$realm" ] || fail "TURN_REALM is required"
+[ "${#realm}" -le 253 ] || fail "TURN_REALM must not exceed 253 characters"
 case "$realm" in
-  *[!A-Za-z0-9.-]*|.*|*.) fail "TURN_REALM must be a DNS name without scheme, port or whitespace" ;;
+  *[!A-Za-z0-9.-]*|.*|*.|*..*|-*|*-|*.-*|*-.*) fail "TURN_REALM must be a DNS name without scheme, port or whitespace" ;;
 esac
 
 external_ip="${TURN_EXTERNAL_IP:-}"

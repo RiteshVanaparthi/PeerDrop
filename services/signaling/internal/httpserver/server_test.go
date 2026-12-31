@@ -278,6 +278,33 @@ func TestWebSocketEndpointEnforcesOriginAllowlistBeforeNotImplemented(t *testing
 	}
 }
 
+func TestWebSocketEndpointRejectsQueryStringsWithoutLoggingThem(t *testing.T) {
+	t.Parallel()
+
+	for _, target := range []string{"/ws?token=supersecret", "/ws?"} {
+		var logs bytes.Buffer
+		server := testServer(t, &logs)
+		recorder := performRequest(server.Handler(), http.MethodGet, target, map[string][]string{
+			"Origin": []string{allowedOrigin},
+		})
+		if recorder.Code != http.StatusBadRequest {
+			t.Fatalf("%s status = %d, want 400 (%s)", target, recorder.Code, recorder.Body.String())
+		}
+		assertSecurityHeaders(t, recorder)
+		payload := decodeBody(t, recorder)
+		errorBody := payload["error"].(map[string]any)
+		if errorBody["code"] != "INVALID_REQUEST" {
+			t.Errorf("%s code = %v, want INVALID_REQUEST", target, errorBody["code"])
+		}
+		logOutput := logs.String()
+		for _, secret := range []string{"supersecret", "token="} {
+			if strings.Contains(logOutput, secret) {
+				t.Errorf("%s logs leaked %q: %s", target, secret, logOutput)
+			}
+		}
+	}
+}
+
 func TestRejectedRequestsAreLoggedWithoutHeaders(t *testing.T) {
 	t.Parallel()
 

@@ -17,8 +17,9 @@
 | Upgrade failures | Non-GET before upgrade → `405`; wrong `Connection`/`Upgrade`/`Sec-WebSocket-Version` headers → `400` with `INVALID_REQUEST` (`Sec-WebSocket-Version: 13` advertised on version mismatch). |
 | Draining | When the server is shutting down, upgrades are refused with `503 SERVER_DRAINING`. |
 
-Day 1 behavior matching this contract: origin allowlisted → `501 {"error":{"code":"NOT_IMPLEMENTED",...}}`; origin
-denied → `403 {"error":{"code":"ORIGIN_NOT_ALLOWED",...}}`; `POST /ws` → `405`.
+Foundation behavior matching this contract: origin denied → `403 {"error":{"code":"ORIGIN_NOT_ALLOWED",...}}`;
+query string on `/ws` with allowed origin → `400 {"error":{"code":"INVALID_REQUEST",...}}`; origin allowlisted without
+query string → `501 {"error":{"code":"NOT_IMPLEMENTED",...}}`; `POST /ws` → `405`.
 
 ## 2. Envelope and parsing rules
 
@@ -89,8 +90,9 @@ Global rules:
 
 - Preconditions: room exists and is not expired/closed; `SHA-256(resumeToken)` matches one of the two participant slots
   (constant-time compare); and the slot is currently disconnected within its 30 s reconnect grace. Resume is never
-  accepted against a live slot: a second connection presenting a valid token while the slot is connected receives
-  `ALREADY_IN_ROOM`. A lost token cannot be recovered from the server.
+  accepted against a live slot (`ALREADY_IN_ROOM`): a leaked `resumeToken` must not silently hijack or evict an active
+  connection. Trade-off: if a TCP connection is silently half-open, the client waits until heartbeat timeout marks the
+  slot disconnected before resuming within the 30 s grace window. A lost token cannot be recovered from the server.
 - Effect: rebinds the slot to the new connection, cancels the grace timer, clears the old connection binding, notifies the
   peer `peer.presence { role, present: true }`, replies `session.resumed`.
 - The server never sends the `resumeToken` again; if the client loses it (e.g., tab reload), the session cannot be
@@ -108,8 +110,8 @@ Global rules:
 }
 ```
 
-- Preconditions: sender connection is the room's `sender`; room state `PAIRED` (no pending offer). A non-sender receives
-  `NOT_A_MEMBER`? **Rule:** wrong role → `ILLEGAL_STATE`; non-member → `NOT_A_MEMBER`; wrong state → `ILLEGAL_STATE`.
+- Preconditions: caller is the room's `sender`; room state `PAIRED` (no pending offer). Wrong role → `ILLEGAL_STATE`;
+  non-member → `NOT_A_MEMBER`; wrong state → `ILLEGAL_STATE`.
 - Validation: `description.type == "offer"`; `sdp` is a string of 1..16,384 UTF-8 bytes, starts with `v=0`, contains no
   NUL, and has valid SDP line endings (CRLF or LF). The server does not parse or rewrite SDP beyond this; it never logs
   it.
@@ -205,7 +207,7 @@ Global rules:
 | `signal.answer` | present | Relay of the validated `payload` (`{ "description": { "type": "answer", "sdp": "..." } }`). |
 | `signal.ice` | present | Relay of the validated `payload` (`{ "candidate": { ... } }`). |
 | `turn.credentials` | present | `{ "ttlSeconds": 600, "iceServers": [ { "urls": ["stun:turn.example.invalid:3478"] }, { "urls": ["turn:turn.example.invalid:3478?transport=udp"], "username": "<unixExpiry>:<random16hex>", "credential": "<base64>" } ] }` |
-| `session.closed` | present | `{ "reason": "peer_left" \| "peer_timeout" \| "expired" \| "replaced" \| "server_shutdown" \| "protocol_error", "message": "<safe display text>" }` |
+| `session.closed` | present | `{ "reason": "peer_left" \| "peer_timeout" \| "expired" \| "server_shutdown" \| "protocol_error", "message": "<safe display text>" }` |
 | `pong` | omitted | `{ "nonce": "<echo>" }` |
 | `error` | present if room context exists | `{ "code": "<stable code>", "message": "<safe display text>" }` |
 
@@ -293,22 +295,20 @@ only from the private proxy network (with a test for spoofed headers). See [PRIV
 
 `INVALID_MESSAGE`, `UNSUPPORTED_VERSION`, `UNKNOWN_TYPE`, `INVALID_PAYLOAD`, and `ILLEGAL_STATE` are non-fatal for the
 first occurrences unless they indicate abuse; `MESSAGE_TOO_LARGE` closes `1009`. Connection-level protocol violations
-repeated more than 5 times in 60 s close with `1004`.
+repeated more than 5 times in 60 s close with `4004`. (RFC 6455 reserved code `1004` is never sent.)
 
 | Close code | Meaning |
 | --- | --- |
 | `1000` | Normal closure (leave/transfer done) |
 | `1001` | Going away (client navigation or server shutdown) |
 | `1003` | Binary/non-text frame received |
-| `1004` | Repeated protocol violations |
-| `1008` | Policy violation (e.g., abusive flood after warnings) |
+| `1008` | Policy violation (e.g., slow consumer or abusive flood after warnings) |
 | `1009` | Message too big |
 | `1011` | Internal error |
 | `1013` | Try again later (server draining; also used to refuse upgrade) |
-| `4001` | Session replaced (slot resumed by a new connection) |
 | `4002` | Session expired or closed |
 | `4003` | Rate limited (connection closed after repeated violations) |
-| `4004` | Protocol violation (unparseable/oversized flood) |
+| `4004` | Protocol violation (repeated invalid messages or unparseable/oversized flood) |
 
 ## 9. Server implementation requirements (Day 2)
 

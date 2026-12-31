@@ -140,5 +140,5 @@ translate wire messages into room operations, which keeps state-machine tests de
 | No file/secret logging on server | Unit tests inspect log output for query/header/secret-like inputs | Extend log-allowlist tests to WS/TURN events |
 | No raw HTML injection in React | No `dangerouslySetInnerHTML`; strict CSP blocks inline/remote scripts | Keep lint rule; CSP header test in Caddy integration |
 | Go handler/room separation | HTTP server packages separate; room packages do not exist yet | Package ownership + `go vet`/tests |
-| Shared protocol fixtures across TS/Go | Not present | `packages/protocol/fixtures/` consumed by both test suites when signaling ships |
+| Shared protocol fixtures across TS/Go | Seeded (`packages/protocol/fixtures/`), verified by Go fixture tests | Wire directly into TS/Go parsers as Days 2–3 land |
 | No third-party crypto | None installed; Go stdlib only | `check-licenses.mjs`, `check-dependencies.sh`, `go list -m all` check |

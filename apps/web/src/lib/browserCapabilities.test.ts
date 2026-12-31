@@ -5,6 +5,22 @@ class FakePeerConnection {
   createDataChannel(): void {}
 }
 
+function completeSubtle(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    generateKey: () => undefined,
+    importKey: () => undefined,
+    exportKey: () => undefined,
+    deriveBits: () => undefined,
+    deriveKey: () => undefined,
+    digest: () => undefined,
+    sign: () => undefined,
+    verify: () => undefined,
+    encrypt: () => undefined,
+    decrypt: () => undefined,
+    ...overrides,
+  };
+}
+
 function completeEnvironment(
   overrides: Partial<CapabilityEnvironment> = {},
 ): CapabilityEnvironment {
@@ -12,11 +28,7 @@ function completeEnvironment(
     isSecureContext: true,
     RTCPeerConnection: FakePeerConnection,
     crypto: {
-      subtle: {
-        encrypt: () => undefined,
-        decrypt: () => undefined,
-        deriveBits: () => undefined,
-      },
+      subtle: completeSubtle(),
       getRandomValues: () => undefined,
     },
     indexedDB: {},
@@ -73,18 +85,44 @@ describe('inspectBrowserCapabilities', () => {
     expect(nonConstructor.ready).toBe(false);
   });
 
-  it('requires encrypt, decrypt, deriveBits and getRandomValues for Web Crypto', () => {
-    const result = inspectBrowserCapabilities(
+  it('requires all Web Crypto methods used by the handshake and transfer design', () => {
+    const missingMethod = [
+      'generateKey',
+      'importKey',
+      'exportKey',
+      'deriveBits',
+      'deriveKey',
+      'digest',
+      'sign',
+      'verify',
+      'encrypt',
+      'decrypt',
+    ] as const;
+
+    for (const method of missingMethod) {
+      const result = inspectBrowserCapabilities(
+        completeEnvironment({
+          crypto: {
+            subtle: completeSubtle({ [method]: undefined }),
+            getRandomValues: () => undefined,
+          },
+        }),
+      );
+
+      expect(result.ready).toBe(false);
+      expect(result.capabilities.find((item) => item.id === 'web-crypto')?.available).toBe(false);
+    }
+
+    const noRng = inspectBrowserCapabilities(
       completeEnvironment({
         crypto: {
-          subtle: { encrypt: () => undefined, decrypt: () => undefined },
-          getRandomValues: () => undefined,
+          subtle: completeSubtle(),
+          getRandomValues: undefined,
         },
       }),
     );
-
-    expect(result.ready).toBe(false);
-    expect(result.capabilities.find((item) => item.id === 'web-crypto')?.available).toBe(false);
+    expect(noRng.ready).toBe(false);
+    expect(noRng.capabilities.find((item) => item.id === 'web-crypto')?.available).toBe(false);
   });
 
   it('marks IndexedDB and File APIs as required', () => {
