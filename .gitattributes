@@ -1,0 +1,9 @@
+# Normalize text files in the repository while keeping shell scripts LF so they
+# remain executable inside Linux containers regardless of the host platform.
+* text=auto
+*.sh text eol=lf
+*.go text eol=lf
+Makefile text eol=lf
+Dockerfile text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
