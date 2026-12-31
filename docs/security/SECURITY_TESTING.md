@@ -95,9 +95,9 @@ Target: `apps/web/src/crypto`, DataChannel handshake, safety-code UI.
 
 `.github/workflows/ci.yml` defines: web format/lint/typecheck/unit tests/build; Go gofmt/vet/race/build; Playwright
 E2E; Compose + Caddy validation; three image builds with `caddy validate`; Trivy HIGH/CRITICAL fixable scans; gitleaks
-with checksum-pinned binary; `npm audit --audit-level=high`; govulncheck; license policy. **The workflow has not yet
-run on GitHub** (recorded in [PROJECT_STATE.md](../../PROJECT_STATE.md)); local equivalents have run on Windows
-Docker Desktop / Git Bash and are listed there.
+with checksum-pinned binary; `npm audit --audit-level=high`; govulncheck; license policy. The first remote run
+(GitHub Actions run `53013360023` on PR #1) passed all six jobs on commit `4b698fa`, recorded in
+[PROJECT_STATE.md](../../PROJECT_STATE.md); local equivalents also passed on Windows Docker Desktop / Git Bash.
 
 Future gates as features land: shared protocol fixtures, fuzz smoke, crypto vectors, two-peer byte-exact E2E,
 storage-leak assertions, and TURN relay integration.

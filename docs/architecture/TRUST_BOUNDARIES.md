@@ -35,7 +35,7 @@
 | B5 | Browser ↔ coturn | STUN/TURN auth and relayed WebRTC packets | Shared-secret auth configured; no credential issuer yet | Short-lived HMAC TURN REST credentials minted only for room members; quotas; restricted relay range |
 | B6 | Host ↔ Internet | Published TCP 80/443, UDP 443 (HTTP/3), UDP 3478, UDP relay range | Compose ports; coturn entrypoint rejects placeholder/private public IP; containers read-only/cap-dropped/non-root | Firewall allowlist on VM; re-verify after config changes |
 | B7 | Compose/host ↔ containers | Config env, TURN secret file, Caddy TLS volumes | Secret file mount (git-ignored, mode 0600 directory 0700); no Docker socket; read-only rootfs; resource/log limits | Same + secret mounted into signaling in Day 2; rotation procedure |
-| B8 | Repository/CI ↔ build artifacts | Source, lockfiles, pinned base images/actions, SBOM-less image builds | Dependabot; SHA-pinned actions and digests; npm audit/govulncheck/gitleaks/Trivy/license checks defined in CI; local runs verified | First CI run, scheduled scans, SBOM/provenance, Renovate/Dependabot reviews |
+| B8 | Repository/CI ↔ build artifacts | Source, lockfiles, pinned base images/actions, SBOM-less image builds | Dependabot; SHA-pinned actions and digests; npm audit/govulncheck/gitleaks/Trivy/license checks run in CI; local runs and remote CI run `53013360023` verified | Scheduled rescans, SBOM/provenance, Renovate/Dependabot reviews |
 
 ## 3. What each party can observe (design intent)
 

@@ -196,8 +196,8 @@ sh scripts/check-compose.sh      # Compose config (prod + dev) and Caddyfile val
 ```
 
 `make` targets mirror these for environments with GNU make (`make help`). CI (`.github/workflows/ci.yml`) runs the
-same gates plus image builds and Trivy scans; **the workflow has not yet run on GitHub**, so its remote status is
-not verified. Exact local commands, environment and results are recorded in [PROJECT_STATE.md](PROJECT_STATE.md).
+same gates plus image builds and Trivy scans. The first remote run (PR #1, run 53013360023) passed all six jobs on
+commit `4b698fa`. Exact local commands, environment and results are recorded in [PROJECT_STATE.md](PROJECT_STATE.md).
 
 ## Deployment
 

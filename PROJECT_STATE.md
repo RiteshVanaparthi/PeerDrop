@@ -1,6 +1,6 @@
 # PeerDrop - Project State
 
-Last updated: 2026-12-31 18:03 UTC
+Last updated: 2026-12-31 18:05 UTC
 Project version: 0.1.0-unreleased (Day 1 foundation)
 Branch: feat/day-1-foundation
 Commit: 8a03d43bce65fe2f5f29bb65a5399b5b76357c2e (implementation commit; status updates are committed separately on the same branch)
@@ -95,8 +95,9 @@ prefixed with `export PATH="/c/Users/rithv/AppData/Local/Temp/opencode/tools/go/
 | `node scripts/check-licenses.mjs` | PASS | Windows, Node 24.13.1 | 318 resolved npm packages; only reviewed exceptions `caniuse-lite` (CC-BY-4.0) and `lightningcss*` (MPL-2.0, build-time); Go signaling module: 0 third-party modules. |
 | `sh scripts/check-compose.sh` | PASS | Git Bash; Compose v5.5.1; local Caddy 2.10.2 | `deploy/compose.yaml` validates with `deploy/.env.example`, `deploy/compose.dev.yaml` validates, `deploy/caddy/Caddyfile` validates. Run inside validation. |
 | `sh scripts/check-e2e.sh` | PASS | Windows, Node 24.13.1, Go 1.27.5, Playwright Chromium 1.66.1 | 1 Chromium test passed (`tests/e2e/app.spec.ts`): title, hero, live "Signaling online" badge against real Go backend on `127.0.0.1:18080` via Vite on `127.0.0.1:14173`, 7 readiness items, "Foundation preview" notice, security dialog open/Escape close. 1 passed (8.9s). |
+| GitHub Actions CI (`.github/workflows/ci.yml`), run `53013360023` on commit `4b698fa` | PASS | `ubuntu-latest` runners, trigger `pull_request` (PR #1) | All 6 jobs succeeded: Web (format/lint/typecheck/unit tests/build), Go (gofmt/vet/race tests/build), Chromium shell E2E, Compose/Caddy validation, container builds + built-image Caddyfile validation + Trivy fixable HIGH/CRITICAL scans for signaling/Caddy/coturn, and security (gitleaks history scan, npm audit, govulncheck, license policy). Run: https://github.com/RiteshVanaparthi/PeerDrop/actions/runs/53013360023 |
 | E2E two-peer transfer (byte-identical browser-to-browser file transfer) | NOT RUN | — | Not implemented (Days 2–4); no transfer path exists to test. Must not be claimed. |
-| Container image builds: signaling, Caddy, coturn (`docker build -f ... -t peerdrop-*:local .`) | PASS | Docker 29.7.2, `linux/amd64` | Signaling rebuilt at 17:57 UTC after the final origin-gate change; Caddy (`2.11.9+peerdrop.1`, patched modules) and coturn (`apk upgrade`, capability stripped) built earlier in this Day 1 session. Caddyfile validated locally with Caddy 2.10.2; the CI container job validates the built Caddy image when run. Multi-arch manifests were not built locally. |
+| Container image builds: signaling, Caddy, coturn (`docker build -f ... -t peerdrop-*:local .`) | PASS | Docker 29.7.2, `linux/amd64` | Signaling rebuilt at 17:57 UTC after the final origin-gate change; Caddy (`2.11.9+peerdrop.1`, patched modules) and coturn (`apk upgrade`, capability stripped) built earlier in this Day 1 session. Caddyfile validated locally with Caddy 2.10.2. All three images also built and passed Trivy scans in CI run `53013360023` (Ubuntu runner), which validated the built Caddy image. Multi-arch manifests were not built locally. |
 | Trivy image scans: `trivy image --quiet --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 peerdrop-{signaling,caddy,coturn}:local` | PASS | Trivy 0.77.0, DB updated 2026-12-31 | Exit 0 for all three images: 0 fixable HIGH/CRITICAL vulnerabilities (signaling Debian 12.15 + Go binary; Caddy Alpine 3.24.4 + Go binary; coturn Alpine 3.24.4). No findings were suppressed. |
 | Signaling container runtime smoke test (`docker run` production env, read-only, `cap_drop: ALL`, `no-new-privileges`, port 18181/18182) | PASS | Docker 29.7.2, `peerdrop-signaling:local`, UID/GID 65532:65532 | `/healthz` 200 expected JSON; `/readyz` 200 ready JSON; `/ws` missing Origin 403, allowed Origin 501, denied Origin 403; `POST /healthz` 405 + error JSON; headers present (`Cache-Control: no-store`, CSP, CORP, Referrer-Policy, X-Content-Type-Options, X-Frame-Options); `/server -healthcheck=...` exit 0; SIGTERM graceful exit 0; JSON logs show only allowlisted fields and no test token/query/path/origin (a request to `/not-found?token=supersecret` logged route `unmatched` only). |
 | Caddy + signaling + coturn integration (local production images with temporary uncommitted port/coturn overrides) | PASS | Docker Desktop 29.7.2, local test certificate (`curl -k`) | Earlier in this Day 1 session: `/` 200 HTML, `/assets` existing 200 and missing 404, SPA fallback 200, `/healthz` 200, `/readyz` 200, `/ws` 403/501 behavior, POST `/healthz` 405, security headers/CSP/HSTS/COOP/CORP/Permissions-Policy/Referrer-Policy verified, missing `Server` header. Not a real ACME/Linux host deployment. |
@@ -120,7 +121,7 @@ prefixed with `export PATH="/c/Users/rithv/AppData/Local/Temp/opencode/tools/go/
 - **Dependency / container scan:** 2026-12-31 — `npm audit --audit-level=high`: 0 vulnerabilities; govulncheck v1.11.0:
   no vulnerabilities; gitleaks 8.30.1 working-tree scan: no leaks; Trivy 0.77.0 fixable HIGH/CRITICAL on all three
   local images: 0; license policy: PASS with only reviewed build-time exceptions. Go module has zero third-party
-  dependencies. No findings were suppressed; no SBOM/provenance generated yet.
+  dependencies. No findings were suppressed; no SBOM/provenance generated yet. GitHub Actions run `53013360023` also passed its gitleaks history scan, npm audit, govulncheck, license policy, container builds, and Trivy image scans on Ubuntu.
 - **Implemented controls verified:** fail-closed config validation and origin canonicalization; `/ws` fail-closed
   origin gate including missing-Origin rejection; privacy-safe logging; health/readiness/graceful draining; hardened
   images/Compose definitions; Caddy CSP/header/trailing 404 behavior locally; coturn shared-secret config and negative
@@ -148,8 +149,8 @@ prefixed with `export PATH="/c/Users/rithv/AppData/Local/Temp/opencode/tools/go/
   and mobile are untested and not claimed supported. Capability detection checks API presence only (does not yet
   verify every Web Crypto method or real DataChannel/storage behavior).
 - **Operational gaps:** no metrics/tracing/alerting, no automated backups or restore drill, no coturn Compose
-  healthcheck, no log shipping, no rate limiting, no public deployment. CI workflow is defined and pinned but its
-  remote result is not known at the time of this commit.
+  healthcheck, no log shipping, no rate limiting, no public deployment. CI gates passed in GitHub Actions run
+  `53013360023` (all 6 jobs); see PR #1's latest run for follow-up status commits.
 - **CI/build scope:** images built and scanned locally on `linux/amd64` only; arm64 builds not exercised. Caddy is
   built from pinned source with patched modules during Day 1; base images (`node`, `go`, `alpine`, `distroless`,
   `coturn`) and Actions need regular updates/rebuilds and Dependabot review.

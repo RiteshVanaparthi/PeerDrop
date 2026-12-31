@@ -17,9 +17,9 @@
 | Safari / Chrome / Firefox on iOS/iPadOS | Not tested | Not tested on device | Not implemented | **Unsupported/untested; browser WebRTC and storage quirks unverified** |
 | Chrome on Android | Not tested | Not tested on device | Not implemented | **Untested** |
 
-CI is configured to install Playwright Chromium on Ubuntu and run the single shell spec; the first remote CI run has
-not happened yet (see [PROJECT_STATE.md](../PROJECT_STATE.md)). Local E2E ran on Windows with Git Bash, Node
-24.13.1, and Go 1.27.5.
+CI installs Playwright Chromium on Ubuntu and runs the single shell spec; GitHub Actions run `53013360023` passed
+all six CI jobs, including that Chromium E2E job, on commit `4b698fa` (see [PROJECT_STATE.md](../PROJECT_STATE.md)).
+Local E2E ran on Windows with Git Bash, Node 24.13.1, and Go 1.27.5.
 
 ## 2. Required browser capabilities
 
@@ -60,7 +60,7 @@ Implementation notes and limits:
 | WebSocket `/ws` reachable through edge | Same origin; Caddy proxies upgrade; no query tokens | Local Caddy+signaling `/ws` gate verified; real WSS upgrade (Day 2) unverified |
 | Outbound UDP for WebRTC/STUN/TURN | Direct peer connectivity tries host/srflx; TURN relay uses UDP 3478 + relay range (v1 has no TURN over TCP/TLS) | Not yet tested with real peers; UDP-blocked networks expected to fail relay |
 | UDP 443 (HTTP/3) optional | Caddy publishes 443/udp; browsers fall back to HTTP/2 over TCP if blocked | Not explicitly tested |
-| Host tools for development | Node 24.13.x + npm 11.x, Go 1.27.5, Docker (Compose v2, BuildKit), Playwright Chromium | Verified on Windows 11 + Docker Desktop; Linux CI target not yet observed |
+| Host tools for development | Node 24.13.x + npm 11.x, Go 1.27.5, Docker (Compose v2, BuildKit), Playwright Chromium | Verified on Windows 11 + Docker Desktop; first Linux CI run passed on Ubuntu (run `53013360023`) |
 | Server host | Linux VM with Docker Engine + Compose v2, public IPv4, ports 80/443 TCP, 3478 UDP, relay UDP range; host networking for coturn | Compose model validated; real Linux VM not yet deployed |
 
 No Internet Explorer, legacy EdgeHTML, text-only browsers, or environments without Web Crypto/WebRTC are supported.

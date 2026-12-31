@@ -66,7 +66,7 @@ milestones (Day 2 signaling/rooms, Day 3 encrypted data plane, Day 4 transfer en
 | `deploy/coturn/` | Hardened coturn Dockerfile + config-rendering entrypoint |
 | `deploy/.env.example` | Production Compose variables (placeholders only) |
 | `scripts/` | `validate.sh`, `check-web.sh`, `check-go.sh`, `check-compose.sh`, `check-e2e.sh`, `check-dependencies.sh`, `check-licenses.mjs` |
-| `.github/workflows/ci.yml` | CI gates (SHA-pinned actions); not yet observed running remotely |
+| `.github/workflows/ci.yml` | CI gates (SHA-pinned actions); first remote run passed on PR #1 (all 6 jobs) |
 | `docs/` | PRD, architecture, protocol, security, deployment, operations, ADRs, compatibility, UI |
 
 ## 4. Toolchain and commands
