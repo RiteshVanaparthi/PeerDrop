@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+bin/
+*.exe
+*.out
+*.test
+coverage/
+*.tsbuildinfo
+
+# Test artefacts
+playwright-report/
+blob-report/
+test-results/
+.vitest/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!deploy/.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# Local tooling
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log
+*.local
+
+# Go
+services/signaling/coverage.out
+services/signaling/server
+services/signaling/bin/
+
+# Local deploy state and runtime secrets
+deploy/data/
+deploy/secrets/

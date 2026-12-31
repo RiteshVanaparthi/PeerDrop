@@ -1,0 +1,92 @@
+# PeerDrop local development topology: Go signaling (hot source mount) + Vite dev server.
+#
+# Start from the repository root:
+#   docker compose -f deploy/compose.dev.yaml up --build
+# Then open http://localhost:5173
+# Host ports can be changed with PEERDROP_DEV_WEB_PORT and
+# PEERDROP_DEV_SIGNALING_PORT if they are already in use on the host.
+#
+# Source trees are mounted read-only. Dependency and build caches live in a
+# named volume or tmpfs. This file is for development only; see compose.yaml
+# for the hardened production topology.
+
+name: peerdrop-dev
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  signaling:
+    image: golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e
+    working_dir: /src
+    command: ["go", "run", "./cmd/server"]
+    user: "65532:65532"
+    environment:
+      PEERDROP_ENV: development
+      SIGNALING_LISTEN_ADDR: 0.0.0.0:8080
+      ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      HOME: /tmp
+      GOCACHE: /tmp/go-build
+      GOPATH: /tmp/go
+    volumes:
+      - ../services/signaling:/src:ro
+    ports:
+      - "127.0.0.1:${PEERDROP_DEV_SIGNALING_PORT:-8080}:8080"
+    read_only: true
+    # `go run` compiles and executes the server binary from the build cache in
+    # /tmp, so this development-only tmpfs needs exec. Production runs a
+    # prebuilt binary from a read-only distroless image and mounts no /tmp.
+    tmpfs:
+      - /tmp:mode=1777,size=512m,exec
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    networks:
+      - dev
+
+  web:
+    image: node:24.13.1-bookworm-slim@sha256:a81a03dd965b4052269a57fac857004022b522a4bf06e7a739e25e18bce45af2
+    working_dir: /workspace
+    # The container runs as root only to initialize the Linux node_modules named
+    # volume; it has a read-only root filesystem, dropped capabilities and a
+    # read-only source mount. This development file is never used in production.
+    command:
+      - sh
+      - -c
+      - npm ci --no-audit --no-fund && npm run dev -- --host 0.0.0.0 --port 5173
+    environment:
+      PEERDROP_DEV_PROXY_TARGET: http://signaling:8080
+      HOME: /tmp
+      npm_config_cache: /tmp/npm-cache
+      CHOKIDAR_USEPOLLING: "true"
+      CHOKIDAR_INTERVAL: "1000"
+    volumes:
+      - ../apps/web:/workspace:ro
+      - web_node_modules:/workspace/node_modules
+    ports:
+      - "127.0.0.1:${PEERDROP_DEV_WEB_PORT:-5173}:5173"
+    depends_on:
+      - signaling
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+    networks:
+      - dev
+
+volumes:
+  web_node_modules:
+
+networks:
+  dev:
+    driver: bridge
