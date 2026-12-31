@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Build the static React application from the locked dependency graph.
-FROM node:24.13.1-bookworm-slim@sha256:a81a03dd965b4052269a57fac857004022b522a4bf06e7a739e25e18bce45af2 AS web-build
+FROM node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS web-build
 
 WORKDIR /web
 
